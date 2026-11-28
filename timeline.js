@@ -125,7 +125,7 @@
   const BOTTOM_PADDING = 24;
   const BIKE_NAME_AVERAGE_CHARACTER_WIDTH = 6.4; // for wrapping bike names to the width of their bar
   const BIKE_NAME_MAX_LINES = 2;
-  const PART_LABEL_FONT_SIZE = LANE_WIDTH * 0.8;  // print only: part descriptions written along the strips
+  const PART_LABEL_FONT_SIZE = LANE_WIDTH * 0.9;  // print only: part descriptions written along the strips
   const PART_LABEL_END_PADDING = 2;               // space between a label and the ends of its strip
 
   // Left x of a lane of a placed bike on the chart, or null for a hidden bike (not placed).
@@ -293,7 +293,6 @@
 
     const svg = createSvgElement('svg', {
       width: svgWidth, height: svgHeight, viewBox: `0 0 ${svgWidth} ${svgHeight}`,
-      preserveAspectRatio: 'xMinYMin meet', // in print, scaled to fit the page from the top left
       role: 'img', 'aria-label': 'Timeline of bikes and the parts moved between them',
     }, chartContainer);
 
@@ -305,22 +304,20 @@
     svg.appendChild(partLabelLayer); // on top of the dots
 
     svg.addEventListener('click', event => { if (event.target === svg) closePopup(); });
-    renderChartHeader(shownBikeTypeGroups, headerLinesByBikeId, headerBottomY, svgWidth, svgHeight);
+    renderChartHeader(shownBikeTypeGroups, headerLinesByBikeId, headerBottomY, svgWidth);
     applyHighlight();
     positionPopup(); // closes it: its part or bike was drawn again
   }
 
   // The bike type labels, bike names and built periods are drawn in their own SVG, laid over the empty
   // space the chart leaves at its top (same coordinates). On screen it stays at the top of the chart
-  // while it scrolls down (position: sticky) and scrolls sideways with it; in print it is scaled
-  // like the chart (see styles.css, which gets the chart's proportions from --chart-aspect-ratio).
-  function renderChartHeader(bikeTypeGroups, headerLinesByBikeId, headerBottomY, svgWidth, svgHeight) {
+  // while it scrolls down (position: sticky) and scrolls sideways with it; in print it sits over the top of the chart.
+  function renderChartHeader(bikeTypeGroups, headerLinesByBikeId, headerBottomY, svgWidth) {
     const chartContainer = document.getElementById('chart-container');
     const plotTopY = headerBottomY + HEADER_TO_PLOT_GAP;
     const chartHeaderHeight = plotTopY - 2; // leaves the line of next year at the top of the plot visible
     const chartHeader = document.createElement('div');
     chartHeader.className = 'chart-header';
-    chartContainer.style.setProperty('--chart-aspect-ratio', svgWidth / svgHeight);
     const headerSvg = createSvgElement('svg', {
       width: svgWidth, height: chartHeaderHeight, viewBox: `0 0 ${svgWidth} ${chartHeaderHeight}`,
     }, chartHeader);
