@@ -94,7 +94,7 @@
   // Layout (all values in pixels)
   // =====================================================================
 
-  const LANE_WIDTH = 5;
+  // The lane width is set by the horizontal zoom slider (laneWidth, 5 to 15 px, see index.html); the gaps stay the same.
   const LANE_GAP = 1;
   const PART_GROUP_GAP = 3;          // extra space between lanes of different part groups
   const BAR_INNER_PADDING = 5;       // space between the bar edge and the first/last lane
@@ -125,7 +125,7 @@
   const BOTTOM_PADDING = 24;
   const BIKE_NAME_AVERAGE_CHARACTER_WIDTH = 6.4; // for wrapping bike names to the width of their bar
   const BIKE_NAME_MAX_LINES = 2;
-  const PART_LABEL_FONT_SIZE = LANE_WIDTH * 0.9;  // print only: part descriptions written along the strips
+  const PART_LABEL_FONT_SIZE_PER_LANE_WIDTH = 0.9; // print only: part descriptions written along the strips
   const PART_LABEL_END_PADDING = 2;               // space between a label and the ends of its strip
 
   // Left x of a lane of a placed bike on the chart, or null for a hidden bike (not placed).
@@ -150,7 +150,8 @@
 
   let rawData;                   // the JSON as loaded
   let timelineModel;             // derived model, see buildTimelineModel()
-  let pixelsPerYear = 64;
+  let pixelsPerYear = 64;          // set by the vertical zoom slider
+  let laneWidth = 5;               // set by the horizontal zoom slider
   let pinnedHighlightKey = null; // 'part:<id>' or 'bike:<id>', set by clicking; its popup is open
   let hoveredHighlightKey = null; // set by hovering with a mouse; a pinned highlight wins
   const hiddenBikeIds = new Set(); // bikes whose checkbox is unchecked: not drawn on screen or in print
@@ -240,11 +241,14 @@
     const earliestYear = new Date(Math.min(...allTimestamps, TODAY_TIMESTAMP)).getUTCFullYear();
 
     const partsById = Object.fromEntries(shownParts.map(part => [part.id, part]));
-    // Lane positions and bar width of each bike type (they follow the build settings).
-    const laneSpacing = { laneWidth: LANE_WIDTH, laneGap: LANE_GAP, partGroupGap: PART_GROUP_GAP, barInnerPadding: BAR_INNER_PADDING, minBarWidth: MIN_BAR_WIDTH };
-    const laneLayoutByBikeType = Object.fromEntries(
+    return { bikes, bikesById, parts: shownParts, partsById, bikeTypeGroups, earliestYear, laneLayoutByBikeType: computeLaneLayouts() };
+  }
+
+  // Lane positions and bar width of each bike type. They follow the build settings and the horizontal zoom.
+  function computeLaneLayouts() {
+    const laneSpacing = { laneWidth, laneGap: LANE_GAP, partGroupGap: PART_GROUP_GAP, barInnerPadding: BAR_INNER_PADDING, minBarWidth: MIN_BAR_WIDTH };
+    return Object.fromEntries(
       BIKE_TYPES.map(bikeType => [bikeType.type, computeLaneLayout(LANE_DEFINITIONS, bikeType.lanePartTypes, laneSpacing)]));
-    return { bikes, bikesById, parts: shownParts, partsById, bikeTypeGroups, earliestYear, laneLayoutByBikeType };
   }
 
   // =====================================================================
@@ -419,7 +423,7 @@
     const ribbonLayer = createSvgElement('g', {}, svg);
     const laneCenterX = (bikeId, laneIndex) => {
       const laneLeftX = laneLeftXOf(timelineModel.bikesById[bikeId], laneIndex);
-      return laneLeftX == null ? null : laneLeftX + LANE_WIDTH / 2;
+      return laneLeftX == null ? null : laneLeftX + laneWidth / 2;
     };
 
     for (const part of timelineModel.parts) {
@@ -439,7 +443,7 @@
     for (const transfer of ribbons) {
       const ribbon = createSvgElement('path', {
         class: 'part-ribbon', 'data-part-id': transfer.part.id,
-        stroke: `var(--part-group-${transfer.part.partGroup})`, 'stroke-width': LANE_WIDTH,
+        stroke: `var(--part-group-${transfer.part.partGroup})`, 'stroke-width': laneWidth,
         d: transfer.pathData,
       }, ribbonLayer);
       attachHighlightHandlers(ribbon, 'part:' + transfer.part.id);
@@ -493,8 +497,8 @@
   // Returns the ribbons, plus one departure dot ({ part, x, y }) per ribbon. laneCenterX(bikeId, laneIndex)
   // is null for a hidden bike: no ribbon goes to or from it.
   function computeTransferRibbons(timestampToY, laneCenterX) {
-    const ribbonWidth = LANE_WIDTH;
-    const trackSpacing = LANE_WIDTH + RIBBON_TRACK_GAP;
+    const ribbonWidth = laneWidth;
+    const trackSpacing = laneWidth + RIBBON_TRACK_GAP;
     // Group departures by (old bike, date): everything leaving a bike together shares one set of tracks.
     const departureGroups = new Map();
     for (const part of timelineModel.parts) {
@@ -571,6 +575,7 @@
   function renderPartSegments(svg, timestampToY) {
     const segmentLayer = createSvgElement('g', {}, svg);
     const labelLayer = createSvgElement('g', { class: 'part-labels' });
+    const labelFontSize = laneWidth * PART_LABEL_FONT_SIZE_PER_LANE_WIDTH;
     for (const part of timelineModel.parts) {
       for (const mounting of part.mountings) {
         const bike = timelineModel.bikesById[mounting.bikeId];
@@ -582,17 +587,17 @@
         const segment = createSvgElement('rect', {
           class: 'part-segment', 'data-part-id': part.id, 'data-bike-id': bike.id,
           x: laneLeftX, y: topY,
-          width: LANE_WIDTH, height: Math.max(1.5, bottomY - topY), rx: LANE_WIDTH / 2, // fully round ends
+          width: laneWidth, height: Math.max(1.5, bottomY - topY), rx: laneWidth / 2, // fully round ends
           style: `--part-color: var(--part-group-${part.partGroup})`,
         }, segmentLayer);
         attachHighlightHandlers(segment, 'part:' + part.id);
 
-        const labelText = fitTextIntoLength(part.description, bottomY - topY - 2 * PART_LABEL_END_PADDING, text => measureTextWidth(text, PART_LABEL_FONT_SIZE));
+        const labelText = fitTextIntoLength(part.description, bottomY - topY - 2 * PART_LABEL_END_PADDING, text => measureTextWidth(text, labelFontSize));
         if (!labelText) continue;
         // Rotated -90°: the text reads bottom to top and its glyphs extend to the left of the baseline.
-        const baselineX = laneLeftX + LANE_WIDTH / 2 + PART_LABEL_FONT_SIZE * 0.36;
+        const baselineX = laneLeftX + laneWidth / 2 + labelFontSize * 0.36;
         const label = createSvgElement('text', {
-          class: 'part-label', 'data-part-id': part.id, style: `font-size: ${PART_LABEL_FONT_SIZE}px`,
+          class: 'part-label', 'data-part-id': part.id, style: `font-size: ${labelFontSize}px`,
           transform: `translate(${baselineX.toFixed(2)},${(bottomY - PART_LABEL_END_PADDING).toFixed(2)}) rotate(-90)`,
         }, labelLayer);
         label.textContent = labelText;
@@ -615,7 +620,7 @@
     for (const dot of departureDots) {
       const dotElement = createSvgElement('circle', {
         class: 'part-departure-dot', 'data-part-id': dot.part.id,
-        cx: dot.x, cy: dot.y, r: LANE_WIDTH / 2,
+        cx: dot.x, cy: dot.y, r: laneWidth / 2,
         fill: `color-mix(in srgb, var(--part-group-${dot.part.partGroup}) ${Math.round(DEPARTURE_DOT_SHADE * 100)}%, black)`,
       }, dotLayer);
       attachHighlightHandlers(dotElement, 'part:' + dot.part.id);
@@ -800,7 +805,7 @@
   // =====================================================================
 
   // The legend follows the bike checkboxes and the build settings, so it is drawn again with the chart
-  // when they change (but not when only the zoom changes).
+  // when they change (but not when only a zoom changes).
   function renderLegendAndChart() {
     renderPartGroupLegend();
     renderChart();
@@ -889,9 +894,15 @@
     renderLegendAndChart();
   }
 
-  const zoomSlider = document.getElementById('zoom-slider');
-  zoomSlider.addEventListener('input', () => {
-    pixelsPerYear = Number(zoomSlider.value);
+  const verticalZoomSlider = document.getElementById('vertical-zoom-slider');
+  verticalZoomSlider.addEventListener('input', () => {
+    pixelsPerYear = Number(verticalZoomSlider.value);
+    renderChart();
+  });
+  const horizontalZoomSlider = document.getElementById('horizontal-zoom-slider');
+  horizontalZoomSlider.addEventListener('input', () => {
+    laneWidth = Number(horizontalZoomSlider.value);
+    timelineModel.laneLayoutByBikeType = computeLaneLayouts();
     renderChart();
   });
 

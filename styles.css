@@ -33,18 +33,23 @@ body { margin: 0; }
   font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding: 28px 32px 48px;
 }
-header h1 { font-size: 22px; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+.viz-root > header { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 8px; } /* title left, buttons right */
+header h1 { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 
-.controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--text-secondary); }
-.controls label { display: inline-flex; align-items: center; gap: 8px; }
-.controls input[type=range] { width: 140px; }
-.control-buttons { display: flex; align-items: center; gap: 8px; } /* Import, Export and Build settings wrap as one group */
+/* the zoom sliders, one per row, their labels in a column so the sliders line up */
+.controls { display: grid; grid-template-columns: auto minmax(0, 220px); align-items: center; justify-content: start; gap: 4px 10px; margin-bottom: 12px; font-size: 13px; color: var(--text-secondary); }
+.controls input[type=range] { width: 100%; margin: 0; }
+.control-buttons { display: flex; align-items: center; gap: 8px; } /* Import, Export and Build settings, right of the title */
 .button { font: inherit; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--axis-line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
 .button:hover { border-color: var(--text-muted); }
 #json-file-input { display: none; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 5px; color: var(--text-secondary); }
 .icon-button:hover { color: var(--text-primary); }
 .icon-button svg { display: block; }
+/* Import, Export and Build settings: one height, and the gear button as wide as it is high */
+.control-buttons { --control-button-size: 32px; }
+.control-buttons .button { box-sizing: border-box; height: var(--control-button-size); }
+.control-buttons .icon-button { min-width: var(--control-button-size); }
 
 .settings-dialog { background: var(--surface-card); color: var(--text-primary); border: 1px solid var(--axis-line); border-radius: 12px;
   padding: 0; width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 32px); box-shadow: 0 12px 48px rgba(0,0,0,.24); }
@@ -99,7 +104,7 @@ header h1 { font-size: 22px; font-weight: 650; margin: 0 0 4px; letter-spacing: 
 .chart-header-edge { stroke: var(--axis-line); opacity: 0; transition: opacity .12s; }
 .is-scrolled-down .chart-header-edge { opacity: 1; }
 .print-view .chart-header-edge, .print-view .chart-header-background { display: none; } /* nothing scrolls under it there */
-.controls svg, .popup svg { display: inline-block; }
+.popup svg { display: inline-block; }
 .chart-container svg text { fill: var(--text-secondary); font-size: 11px; }
 .year-grid line { stroke: var(--gridline); stroke-width: 1; }
 .year-grid text { fill: var(--text-muted); font-variant-numeric: tabular-nums; }
