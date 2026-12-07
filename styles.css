@@ -63,7 +63,8 @@ header h1 { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.01e
 .settings-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 20px 28px; padding: 16px 20px;
   overflow: auto; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .settings-section h3 { font-size: 12px; font-weight: 650; letter-spacing: 0.06em; margin: 0 0 6px; }
-.settings-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+/* separate, not collapse: with collapsed borders Safari draws a cell's inset box-shadow (the group line) 1px lower than the cell */
+.settings-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; }
 .settings-table th, .settings-table td { padding: 3px 4px; border-bottom: 1px solid var(--gridline); }
 .settings-table th { color: var(--text-secondary); font-weight: 600; text-align: center; }
 .settings-table th:first-child, .settings-table td:first-child { text-align: left; padding-left: 0; }
