@@ -152,6 +152,7 @@ details[open] > summary::before { transform: rotate(45deg); vertical-align: 0.25
 .parts-table td:nth-child(2) { min-width: 150px; } /* on a narrow screen the table scrolls sideways instead of squeezing this */
 .parts-table td.usage-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-errors { margin: 0 0 14px; box-shadow: inset 3px 0 0 var(--error-text); font-size: 12px; }
+.data-errors[hidden] { display: none; } /* Safari shows a hidden <details> without this */
 .data-errors summary { color: var(--error-text); }
 .data-errors p { margin: 6px 0 0; color: var(--text-secondary); }
 .data-errors ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
